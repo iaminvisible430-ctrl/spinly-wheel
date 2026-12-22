@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014"><title>Spinly — Random Picker</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--panel:#19191f;--muted:#92929f;--line:#30303a;--accent:#c4f06b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292b35 0,transparent 55%),var(--bg);color:#f5f5f7;font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:1100px;margin:auto;padding:34px 22px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:35px}.brand{font-size:22px;font-weight:800;letter-spacing:-1px}.brand span{color:var(--accent)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:7px 11px;border-radius:99px}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-2px;line-height:1.05;margin:0 0 10px}.intro{color:var(--muted);margin:0 0 30px}.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(290px,.85fr);gap:22px;align-items:start}
+.panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 60px #0002}.wheel-panel{display:flex;flex-direction:column;align-items:center;gap:18px}.wheel-wrap{position:relative;width:min(100%,490px);aspect-ratio:1}.wheel-wrap canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 15px 24px #0007)}.pointer{position:absolute;z-index:2;left:50%;top:-5px;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:34px solid #fff;filter:drop-shadow(0 3px 3px #0008)}
+.spin{border:0;border-radius:13px;background:var(--accent);color:#171a10;font-weight:850;font-size:16px;padding:15px 35px;cursor:pointer;min-width:180px;transition:transform .15s,filter .15s}.spin:hover{filter:brightness(1.06);transform:translateY(-1px)}.spin:disabled{opacity:.5;cursor:not-allowed;transform:none}.hint{font-size:12px;color:var(--muted)}
+.headrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.headrow h2{font-size:17px;margin:0}.count{font-size:12px;color:var(--muted)}textarea{width:100%;min-height:240px;resize:vertical;background:#111116;color:#f4f4f5;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.8 ui-monospace,SFMono-Regular,monospace;outline:none}textarea:focus{border-color:#849f4a}.actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}.secondary{border:1px solid var(--line);background:#24242c;color:#eee;border-radius:10px;padding:10px 13px;cursor:pointer}.secondary:hover{background:#30303a}.status{min-height:20px;color:#ffb4a8;font-size:12px;margin-top:9px}.result{margin-top:18px;padding:16px;border:1px solid #566b35;background:#20271a;border-radius:14px;display:none}.result small{color:#b8c69f;display:block}.result strong{font-size:24px;letter-spacing:-.5px;overflow-wrap:anywhere}.footer{color:#696975;text-align:center;font-size:12px;margin-top:25px}
+@media(max-width:760px){main{padding:24px 14px 40px}.layout{grid-template-columns:1fr}.panel{padding:17px}.wheel-wrap{width:min(100%,420px)}.top{margin-bottom:27px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">spin<span>ly.</span></div><div class="tag">RANDOM NAME PICKER</div></header>
+<h1>Let fate decide.</h1><p class="intro">Add your names, give the wheel a spin, and let randomness pick the winner.</p>
+<div class="layout">
+<section class="panel wheel-panel" aria-label="Spinning wheel"><div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900" aria-label="Wheel of names"></canvas></div><button class="spin" id="spin">SPIN THE WHEEL ↗</button><div class="hint">Every spin is random · 2–100 names</div></section>
+<section class="panel"><div class="headrow"><h2>Your entries</h2><span class="count" id="count">6 / 100</span></div>
+<textarea id="names" spellcheck="false" aria-label="Names, one per line">Alex
+Jordan
+Taylor
+Morgan
+Casey
+Riley</textarea>
+<div class="actions"><button class="secondary" id="update">Update wheel</button><button class="secondary" id="shuffle">Shuffle names</button><button class="secondary" id="clear">Clear</button></div>
+<div class="status" id="status" role="status"></div>
+<div class="result" id="result" aria-live="polite"><small>THE WHEEL CHOSE</small><strong id="winner"></strong></div>
+</section></div><div class="footer">Spinly · A little randomness makes decisions easier.</div>
+</main>
+<script>
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d'),input=document.getElementById('names'),count=document.getElementById('count'),status=document.getElementById('status'),spinBtn=document.getElementById('spin'),result=document.getElementById('result'),winner=document.getElementById('winner');
+const colors=['#e76f51','#e9c46a','#2a9d8f','#5887d8','#a78bfa','#ec8db4','#8abf69','#e69b45','#5bb6c9','#c77dba','#b3a45d','#7285a8'];
+let names=[],rotation=0,spinning=false;
+function getNames(){return input.value.split(/\n|,/).map(s=>s.trim()).filter(Boolean)}
+function draw(){const n=names.length,c=450,r=420;ctx.clearRect(0,0,900,900);if(!n){ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.fillStyle='#292932';ctx.fill();ctx.fillStyle='#aaa';ctx.font='28px sans-serif';ctx.textAlign='center';ctx.fillText('Add at least 2 names',c,c);return}
+const arc=Math.PI*2/n;for(let i=0;i<n;i++){const start=rotation+i*arc-Math.PI/2,end=start+arc;ctx.beginPath();ctx.moveTo(c,c);ctx.arc(c,c,r,start,end);ctx.closePath();ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.strokeStyle='#ffffff40';ctx.lineWidth=3;ctx.stroke();ctx.save();ctx.translate(c,c);ctx.rotate(start+arc/2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#17171b';const max= n>35?13:n>20?16:21;let label=names[i];ctx.font='700 '+max+'px system-ui';while(ctx.measureText(label).width>r*.67&&label.length>3)label=label.slice(0,-2)+'…';ctx.fillText(label,r-22);ctx.restore()}
+ctx.beginPath();ctx.arc(c,c,42,0,Math.PI*2);ctx.fillStyle='#17171d';ctx.fill();ctx.strokeStyle='#ffffff70';ctx.lineWidth=5;ctx.stroke();ctx.fillStyle='#f5f5f5';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 20px system-ui';ctx.fillText('GO',c,c)}
+function update(){if(spinning)return;const list=getNames();if(list.length<2||list.length>100){status.textContent='Please enter between 2 and 100 names.';return}names=list;count.textContent=names.length+' / 100';status.textContent='';result.style.display='none';draw()}
+document.getElementById('update').onclick=update;
+document.getElementById('clear').onclick=()=>{if(spinning)return;input.value='';names=[];count.textContent='0 / 100';status.textContent='Add at least 2 names to start.';result.style.display='none';draw()};
+document.getElementById('shuffle').onclick=()=>{if(spinning)return;const a=getNames();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}input.value=a.join('\n');update()};
+function spin(){if(spinning)return;if(getNames().length!==names.length||getNames().some((v,i)=>v!==names[i])){update();if(names.length<2)return}if(names.length<2)return;spinning=true;spinBtn.disabled=true;result.style.display='none';const chosen=Math.floor(Math.random()*names.length),arc=2*Math.PI/names.length;const target=((-(chosen+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);const current=((rotation%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const delta=(target-current+2*Math.PI)%(2*Math.PI);const start=rotation,duration=4800+Math.random()*1000,extra=7+Math.random()*4,finish=start+extra*2*Math.PI+delta,t0=performance.now();function frame(now){const t=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-t,5);rotation=start+(finish-start)*ease;draw();if(t<1)requestAnimationFrame(frame);else{rotation=finish;spinning=false;spinBtn.disabled=false;winner.textContent=names[chosen];result.style.display='block'}}requestAnimationFrame(frame)}
+spinBtn.onclick=spin;input.addEventListener('input',()=>{status.textContent='Changes pending — select Update wheel.'});update();
+</script></body></html>
